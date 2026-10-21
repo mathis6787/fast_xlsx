@@ -17,6 +17,7 @@ require network access at runtime.
 - Streaming XLSX import from `Stream<List<int>>`
 - Streaming XLSX export to `Stream<List<int>>`
 - Direct XLSX import/export from filesystem paths
+- Explicit in-memory XLSX generation for small downloads and import templates
 - Typed cell model for blank, int, double, bool, text, date-like text, and
   error values
 - Matching prebuilt native libraries downloaded automatically from GitHub
@@ -83,6 +84,39 @@ the same `try/finally` pattern.
 
 ## Read modes and temporary disk
 
+For small workbooks that should never use temporary disk, choose the in-memory
+writer:
+
+```dart
+final writer = FastXlsxWriter.inMemory(sheetName: 'Import');
+try {
+  writer.addRow([
+    const XlsxCell.text('SKU'),
+    const XlsxCell.text('Code-barres'),
+  ]);
+  writer.addRow([
+    const XlsxCell.text('EXAMPLE_1'),
+    const XlsxCell.text('0012345678901'),
+  ]);
+  final bytes = writer.finishBytes(); // Uint8List, ready for an HTTP response.
+} finally {
+  writer.close();
+}
+```
+
+The worksheet and completed XLSX stay in Rust memory. `finishBytes()` makes one
+owned copy in Dart and releases the Rust output buffer before returning. Both
+buffers occupy RAM during that copy. This mode suits small templates; memory
+usage grows with workbook contents. The default `FastXlsxWriter(...)` keeps
+using temporary disk for large exports.
+
+An in-memory writer can also use `finish()` to return chunks from its native
+memory buffer, or `writeToPath()`/`writeToFile()` to write only the requested
+destination. `finishBytes()` requires the in-memory constructor and throws
+`StateError` on a default writer without consuming it.
+
+### Reader modes
+
 Choose a mode through `readMode` on `open`, `openFile`, or `openPath`:
 
 | Mode | Behavior | Memory use |
@@ -98,9 +132,10 @@ temporary file before returning a reader. Rows cannot be read while the upload
 is still arriving. That file remains until the reader closes. `openFile` and
 `openPath` read the existing file without making this staging copy.
 
-Writers use temporary disk for worksheet data, including direct path exports.
-`finish()` first saves a complete XLSX file to temporary disk, then returns a
-stream that reads it in chunks. It does not emit XLSX bytes while you add rows.
+Default writers use temporary disk for worksheet data, including direct path
+exports. Their `finish()` first saves a complete XLSX file to temporary disk,
+then returns a stream that reads it in chunks. In-memory writers finish into a
+native buffer instead. Neither mode emits XLSX bytes while you add rows.
 Its `chunkSize` must be positive and defaults to 64 KiB.
 
 The native backend uses the operating system's temporary directory. Ensure it
@@ -125,10 +160,12 @@ large operations when responsiveness matters.
 - Call `writer.close()` to discard an unfinished writer, including after an
   `addRow` failure. A writer can be finalized only once; finalization attempts
   prevent further writing even if they fail.
-- The stream returned by `finish()` owns the output file and releases it on
+- The stream returned by `finish()` owns the output file or memory buffer and releases it on
   completion, error, or cancellation. Consume it once and await completion or
   cancellation. Do not leave it unconsumed: `writer.close()` is a no-op after
   finalization and cannot close that output stream.
+- `finishBytes()` returns independently owned Dart bytes. The native output is
+  already closed; normal Dart garbage collection manages the returned list.
 
 Repeated `close()` calls are safe. Native finalizers provide fallback cleanup
 for abandoned handles, but garbage collection does not provide prompt cleanup.

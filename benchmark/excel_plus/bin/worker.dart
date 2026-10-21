@@ -1,15 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:excel_plus/excel_plus.dart';
 
+import '../../common/bytes_benchmark.dart';
 import '../../common/peak_monitor.dart';
 import '../../common/workload.dart';
 
 Future<void> main(List<String> args) async {
-  if (args.length != 6) {
+  if (args.length != 6 && args.length != 7) {
     throw ArgumentError(
-      'Usage: worker.dart MODE ROWS COLUMNS INPUT OUTPUT WARMUP_INPUT',
+      'Usage: worker.dart MODE ROWS COLUMNS INPUT OUTPUT WARMUP_INPUT '
+      '[ITERATIONS]',
     );
   }
   final mode = args[0];
@@ -18,6 +21,23 @@ Future<void> main(List<String> args) async {
   final input = args[3];
   final output = args[4];
   final warmupInput = args[5];
+
+  if (mode == 'write_bytes') {
+    final iterations = args.length == 7 ? int.parse(args[6]) : 1;
+    await _writeBytes(16, 10);
+    final result = await measureBytesBenchmark(
+      rows: rows,
+      columns: columns,
+      iterations: iterations,
+      output: output,
+      generate: () => _writeBytes(rows, columns),
+    );
+    stdout.writeln(jsonEncode(result));
+    return;
+  }
+  if (args.length == 7) {
+    throw ArgumentError('ITERATIONS is only supported by write_bytes');
+  }
 
   if (mode == 'parity') {
     _parity(16, 10);
@@ -42,6 +62,43 @@ Future<void> main(List<String> args) async {
     () => _run(mode, rows, columns, input, output),
   );
   stdout.writeln(jsonEncode(result));
+}
+
+Future<BytesBenchmarkIteration> _writeBytes(int rows, int columns) async {
+  final timer = Stopwatch()..start();
+  final excel = Excel.createExcel();
+  final sheet = excel['Sheet1'];
+  var checksum = 0;
+  for (var row = 0; row < rows; row++) {
+    final cells = <CellValue>[];
+    for (var column = 0; column < columns; column++) {
+      final value = benchmarkValue(row, column);
+      checksum = addToChecksum(checksum, row, column, value);
+      cells.add(switch (value) {
+        int value => IntCellValue(value),
+        double value => DoubleCellValue(value),
+        String value => TextCellValue(value),
+        bool value => BoolCellValue(value),
+        _ => throw StateError('Unexpected value'),
+      });
+    }
+    sheet.appendRow(cells);
+  }
+  final createUs = timer.elapsedMicroseconds;
+  final encoded = excel.encode();
+  if (encoded == null) {
+    throw StateError('excel_plus did not encode a workbook');
+  }
+  // encode() owns its result; only normalize storage if it is not contiguous.
+  final bytes = encoded is Uint8List ? encoded : Uint8List.fromList(encoded);
+  timer.stop();
+  return (
+    bytes: bytes,
+    checksum: checksum,
+    createUs: createUs,
+    outputUs: timer.elapsedMicroseconds - createUs,
+    totalUs: timer.elapsedMicroseconds,
+  );
 }
 
 Future<Map<String, Object>> _run(

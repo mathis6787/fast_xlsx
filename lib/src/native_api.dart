@@ -74,11 +74,13 @@ final class NativeFastXlsx {
     });
   }
 
-  WriterHandle openWriter(String sheetName) {
+  WriterHandle openWriter(String sheetName, {bool inMemory = false}) {
     return using((arena) {
       final outHandle = arena<ffi.Pointer<native.FxWriterHandle>>();
       final sheetNamePointer = sheetName.toNativeUtf8(allocator: arena);
-      final status = native.fx_writer_open(sheetNamePointer.cast(), outHandle);
+      final status = inMemory
+          ? native.fx_writer_open_in_memory(sheetNamePointer.cast(), outHandle)
+          : native.fx_writer_open(sheetNamePointer.cast(), outHandle);
       _throwOnStatus(status, ffi.nullptr);
       return WriterHandle._(outHandle.value);
     });
@@ -431,6 +433,19 @@ final class OutputHandle implements ffi.Finalizable {
 
       NativeFastXlsx.instance._throwOnStatus(status, _pointer.cast());
       return Uint8List.fromList(buffer.asTypedList(outLength.value));
+    });
+  }
+
+  Uint8List readBytes() {
+    if (_isClosed) {
+      throw StateError('Output handle is closed.');
+    }
+    return using((arena) {
+      final outData = arena<ffi.Pointer<ffi.Uint8>>();
+      final outLength = arena<ffi.UintPtr>();
+      final status = native.fx_output_buffer(_pointer, outData, outLength);
+      NativeFastXlsx.instance._throwOnStatus(status, _pointer.cast());
+      return Uint8List.fromList(outData.value.asTypedList(outLength.value));
     });
   }
 

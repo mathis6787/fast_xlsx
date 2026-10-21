@@ -2,3 +2,4 @@
 rust/target/
 pubspec.lock
 benchmark/
+test/benchmark_report_test.dart

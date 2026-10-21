@@ -112,18 +112,31 @@ final class FastXlsxReader {
   }
 }
 
-/// Writes one XLSX worksheet using temporary disk for worksheet data.
+/// Writes one XLSX worksheet using temporary disk by default.
 ///
-/// Add rows in order, then finalize once using [finish], [writeToPath], or
-/// [writeToFile]. Call [close] to discard an unfinished writer. Native writing
-/// and finalization run synchronously on the calling isolate.
+/// Use [FastXlsxWriter.inMemory] for small workbooks that must avoid temporary
+/// files. Add rows in order, then finalize once using [finish], [finishBytes],
+/// [writeToPath], or [writeToFile]. Call [close] to discard an unfinished writer.
+/// Native writing and finalization run synchronously on the calling isolate.
 final class FastXlsxWriter {
   /// Creates a worksheet named [sheetName] and allocates native resources.
   ///
   /// An invalid worksheet name throws [FastXlsxException].
   FastXlsxWriter({required String sheetName})
-    : _handle = NativeFastXlsx.instance.openWriter(sheetName);
+    : _inMemory = false,
+      _handle = NativeFastXlsx.instance.openWriter(sheetName);
 
+  /// Creates a writer that keeps worksheet data and the XLSX output in memory.
+  ///
+  /// [finishBytes] returns an owned Dart copy of the completed XLSX. [finish]
+  /// can instead expose the native buffer as chunks. Both avoid temporary
+  /// files. Memory grows with the workbook; use the default constructor for
+  /// large exports that should use temporary disk to reduce RAM consumption.
+  FastXlsxWriter.inMemory({required String sheetName})
+    : _inMemory = true,
+      _handle = NativeFastXlsx.instance.openWriter(sheetName, inMemory: true);
+
+  final bool _inMemory;
   final WriterHandle _handle;
   bool _finished = false;
 
@@ -140,11 +153,12 @@ final class FastXlsxWriter {
     _handle.addRow(cells);
   }
 
-  /// Finalizes the workbook to a temporary XLSX file and streams its bytes.
+  /// Finalizes the workbook and streams its bytes.
   ///
-  /// Finalization happens before this method returns. The file is then read in
-  /// chunks of at most [chunkSize] bytes, which must be positive. This is not
-  /// incremental XLSX output while [addRow] is still accepting rows.
+  /// The default writer saves a temporary XLSX file; an in-memory writer keeps
+  /// the completed XLSX in native memory. Finalization happens before this
+  /// method returns. The result is then read in chunks of at most [chunkSize]
+  /// bytes, which must be positive. No XLSX output is emitted during [addRow].
   ///
   /// Consume the returned single-subscription stream once. It owns the output
   /// resources and releases them on completion, error, or cancellation. Do not
@@ -163,11 +177,39 @@ final class FastXlsxWriter {
     return _readOutput(output, chunkSize);
   }
 
+  /// Finalizes an in-memory workbook and returns its bytes without disk access.
+  ///
+  /// Requires [FastXlsxWriter.inMemory]; the default writer throws [StateError]
+  /// without consuming the writer. The native buffer is copied once into an
+  /// owned [Uint8List] and released before this method returns. During this
+  /// copy, both the native and Dart buffers occupy memory.
+  ///
+  /// This consumes the writer, including on native encoding failure. Further
+  /// writes or finalization attempts throw [StateError].
+  Uint8List finishBytes() {
+    if (_finished) {
+      throw StateError('Writer has already been finished.');
+    }
+    if (!_inMemory) {
+      throw StateError('finishBytes requires FastXlsxWriter.inMemory.');
+    }
+    _finished = true;
+    OutputHandle? output;
+    try {
+      output = _handle.finish();
+      return output.readBytes();
+    } finally {
+      output?.close();
+      _handle.close();
+    }
+  }
+
   /// Finalizes the workbook directly to a new file at [path].
   ///
   /// The parent directory must exist and the target must not already exist.
-  /// Violations and native save failures throw [FastXlsxException]. Worksheet
-  /// data still uses temporary disk; the completed XLSX is saved to [path].
+  /// Violations and native save failures throw [FastXlsxException]. The default
+  /// writer uses temporary disk for worksheet data. An in-memory writer writes
+  /// only the requested destination file.
   /// This consumes the writer, including on failure. Further writes or
   /// finalization attempts throw [StateError].
   Future<void> writeToPath(String path) async {

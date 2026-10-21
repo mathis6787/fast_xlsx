@@ -106,7 +106,8 @@ dart tool/verify_consumer.dart
 
 This creates a fresh temporary Dart project with a path dependency on this
 checkout, disables local Rust builds, and runs the XLSX stream, filesystem,
-typed-value, and malformed-input tests against the downloaded release library.
+typed-value, malformed-input, and in-memory writer tests against the downloaded
+release library.
 It removes the temporary project afterward. CI passes `--target=linux_arm64`
 (or the corresponding platform and architecture) to ensure the Dart SDK is
 running with the expected ABI.
@@ -115,3 +116,10 @@ For a new native release: build and publish the assets, update the release tag
 and pinned hashes in this checkout, then run verification. Publish to pub.dev
 only after the hash job and all six platform jobs pass. A green asset-build
 workflow alone does not verify runtime compatibility.
+
+The unreleased in-memory writer adds two native symbols:
+`fx_writer_open_in_memory` and `fx_output_buffer`. The existing released
+assets do not contain them. Develop with `local_build: true`; rebuild the
+six native assets and update the release tag and SHA-256 pins before publishing
+the Dart API. The consumer verification automatically runs
+`test/in_memory_writer_test.dart` against those assets.

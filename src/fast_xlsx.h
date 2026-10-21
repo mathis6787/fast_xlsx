@@ -70,12 +70,17 @@ const char* fx_row_cell_string(const FxRowHandle* handle, uintptr_t index);
 void fx_row_release(FxRowHandle* handle);
 
 FxStatus fx_writer_open(const char* sheet_name, FxWriterHandle** out_handle);
+/* Creates a writer whose worksheet and completed XLSX use memory only. */
+FxStatus fx_writer_open_in_memory(const char* sheet_name, FxWriterHandle** out_handle);
 FxStatus fx_writer_add_row(FxWriterHandle* handle, const FxCellValue* cells, uintptr_t len);
 FxStatus fx_writer_finish_open_output(FxWriterHandle* handle, FxOutputHandle** out_output);
 FxStatus fx_writer_finish_to_path(FxWriterHandle* handle, const char* path);
 void fx_writer_close(FxWriterHandle* handle);
 
 FxStatus fx_output_read_chunk(FxOutputHandle* handle, uint8_t* buffer, uintptr_t capacity, uintptr_t* out_len);
+/* Borrows the complete buffer of a memory output until fx_output_close().
+ * The caller must copy the bytes before closing the output. */
+FxStatus fx_output_buffer(FxOutputHandle* handle, const uint8_t** out_data, uintptr_t* out_len);
 void fx_output_close(FxOutputHandle* handle);
 
 const char* fx_error_message(const void* handle);

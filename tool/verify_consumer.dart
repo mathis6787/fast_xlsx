@@ -36,8 +36,13 @@ hooks:
 ''');
     final tests = Directory.fromUri(consumer.uri.resolve('test/'));
     await tests.create();
-    await File.fromUri(repository.uri.resolve('test/fast_xlsx_test.dart'))
-        .copy(File.fromUri(tests.uri.resolve('fast_xlsx_test.dart')).path);
+    for (final fileName in [
+      'fast_xlsx_test.dart',
+      'in_memory_writer_test.dart',
+    ]) {
+      await File.fromUri(repository.uri.resolve('test/$fileName'))
+          .copy(File.fromUri(tests.uri.resolve(fileName)).path);
+    }
 
     // Do not inherit the environment override that enables local Rust builds.
     final environment = Map<String, String>.from(Platform.environment)

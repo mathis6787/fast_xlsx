@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../../common/workload.dart';
 import 'fixture.dart';
+
 import 'package:fast_xlsx_benchmark_runner/report.dart';
 
 typedef BenchCase = ({String name, int rows, int columns});
@@ -20,6 +21,16 @@ const standardCases = <BenchCase>[
   (name: '1m_wide', rows: 20000, columns: 50),
 ];
 const stressCase = (name: '5m_tall', rows: 500000, columns: 10);
+const memoryCases = [
+  (name: 'template_50', rows: 2, columns: 25, iterations: 100),
+  (name: '10k_bytes', rows: 1000, columns: 10, iterations: 1),
+  (name: '1m_bytes', rows: 100000, columns: 10, iterations: 1),
+];
+const memoryVariants = [
+  (library: 'fast_xlsx', mode: 'write_bytes_disk'),
+  (library: 'fast_xlsx', mode: 'write_bytes_memory'),
+  (library: 'excel_plus', mode: 'write_bytes'),
+];
 
 Future<void> main(List<String> args) async {
   final options = _Options.parse(args);
@@ -47,6 +58,7 @@ Future<void> main(List<String> args) async {
     final runParity = options.suite == 'all' || options.suite == 'parity';
     final runRepresentative =
         options.suite == 'all' || options.suite == 'representative';
+    final runMemory = options.suite == 'all' || options.suite == 'memory';
     final available = [...standardCases, if (options.stress) stressCase];
     final selected = !runCore
         ? <BenchCase>[]
@@ -60,6 +72,7 @@ Future<void> main(List<String> args) async {
     final extras = <Map<String, dynamic>>[];
     final parityResults = <Map<String, dynamic>>[];
     final representativeResults = <Map<String, dynamic>>[];
+    final memoryResults = <Map<String, dynamic>>[];
     for (final item in selected) {
       stdout.writeln('Generating ${item.name} input...');
       final fixture = File('${workdir.path}/${item.name}.xlsx');
@@ -242,6 +255,57 @@ Future<void> main(List<String> args) async {
       }
     }
 
+    if (runMemory) {
+      for (final item in memoryCases) {
+        final expected = expectedChecksum(item.rows, item.columns);
+        for (
+          var repetition = 0;
+          repetition < options.repetitions;
+          repetition++
+        ) {
+          final order = [
+            ...memoryVariants.skip(repetition % memoryVariants.length),
+            ...memoryVariants.take(repetition % memoryVariants.length),
+          ];
+          for (final variant in order) {
+            stdout.writeln(
+              '${item.name} ${variant.mode} ${variant.library} '
+              '${repetition + 1}/${options.repetitions} '
+              '(${item.iterations} workbook(s) per process)',
+            );
+            final (result, output) = await runner.checkedRun(
+              workdir,
+              variant.library,
+              variant.mode,
+              item.rows,
+              item.columns,
+              warmup,
+              warmup,
+              expected,
+              iterations: item.iterations,
+            );
+            result.addAll({
+              'case': item.name,
+              'columns': item.columns,
+              'repetition': repetition + 1,
+            });
+            memoryResults.add(result);
+            await runner.checkedRun(
+              workdir,
+              variant.library == 'fast_xlsx' ? 'excel_plus' : 'fast_xlsx',
+              'read_path',
+              item.rows,
+              item.columns,
+              output,
+              warmup,
+              expected,
+            );
+            await output.delete();
+          }
+        }
+      }
+    }
+
     final dartVersion = await Process.run(dart, ['--version']);
     final machine = await Process.run('uname', ['-m']);
     final timestamp = DateTime.now().toUtc();
@@ -252,12 +316,11 @@ Future<void> main(List<String> args) async {
       'cpu_count': Platform.numberOfProcessors,
       'dart_version': '${dartVersion.stdout}${dartVersion.stderr}'.trim(),
       'packages': versions,
+      'native_backend': await _nativeBackendMetadata(benchmarkRoot),
       'repetitions': options.repetitions,
       'suite': options.suite,
-      'fixture':
-          'single-sheet inline-string OOXML, integers/doubles/text/booleans, ZIP deflate 6',
-      'monitor':
-          'Dart isolate sampling process RSS and dedicated temporary directory every 10 ms',
+      'fixture': 'single-sheet inline-string OOXML, integers/doubles/text/booleans, ZIP deflate 6',
+      'monitor': 'Dart isolate sampling process RSS and dedicated temporary directory every 10 ms',
       'cases': selected
           .map(
             (item) => {
@@ -271,6 +334,7 @@ Future<void> main(List<String> args) async {
       'fast_xlsx_extras': extras,
       'parity_results': parityResults,
       'representative_results': representativeResults,
+      'memory_results': memoryResults,
     };
     final outputDir =
         options.outputDir ?? Directory('${benchmarkRoot.path}/results');
@@ -344,9 +408,10 @@ final class _Options {
                 'core',
                 'parity',
                 'representative',
+                'memory',
               }.contains(args[index])) {
             throw FormatException(
-              'Expected --suite all|core|parity|representative',
+              'Expected --suite all|core|parity|representative|memory',
             );
           }
           suite = args[index];
@@ -509,6 +574,32 @@ final class _Runner {
       }
       await output.delete();
     }
+    for (final variant in memoryVariants) {
+      final (_, output) = await checkedRun(
+        workdir,
+        variant.library,
+        variant.mode,
+        16,
+        10,
+        warmup,
+        warmup,
+        checksum,
+        iterations: 2,
+      );
+      for (final consumer in libraries) {
+        await checkedRun(
+          workdir,
+          consumer,
+          'read_path',
+          16,
+          10,
+          output,
+          warmup,
+          checksum,
+        );
+      }
+      await output.delete();
+    }
     stdout.writeln('Smoke checks passed.');
   }
 
@@ -522,6 +613,7 @@ final class _Runner {
     File warmup,
     int expected, {
     int? expectedCells,
+    int? iterations,
   }) async {
     final id = _serial++;
     final output = File('${workdir.path}/${library}_${mode}_$id.xlsx');
@@ -539,6 +631,7 @@ final class _Runner {
           fixture.path,
           output.path,
           warmup.path,
+          if (iterations != null) '$iterations',
         ],
         workingDirectory: '${root.path}/$library',
         environment: {
@@ -567,7 +660,8 @@ final class _Runner {
           result['cells'] != (expectedCells ?? rows * columns) ||
           (mode == 'parity'
               ? result['first_cell'] != 'R0C0'
-              : result['checksum'] != expected)) {
+              : result['checksum'] != expected) ||
+          (iterations != null && result['iterations'] != iterations)) {
         throw StateError('Incorrect $library $mode result: $result');
       }
       return (result, output);
@@ -575,4 +669,36 @@ final class _Runner {
       await scratch.delete(recursive: true);
     }
   }
+}
+
+Future<Map<String, Object?>> _nativeBackendMetadata(
+  Directory benchmarkRoot,
+) async {
+  final packageRoot = benchmarkRoot.parent;
+  final lock = await File('${packageRoot.path}/rust/Cargo.lock').readAsString();
+  final version = RegExp(r'name = "rust_xlsxwriter"\s+version = "([^"]+)"')
+      .firstMatch(lock)
+      ?.group(1);
+  Future<String?> command(String executable, List<String> args) async {
+    try {
+      final result = await Process.run(
+        executable,
+        args,
+        workingDirectory: packageRoot.path,
+      );
+      if (result.exitCode == 0) return (result.stdout as String).trim();
+    } on ProcessException {
+      return null;
+    }
+    return null;
+  }
+
+  final revision = await command('git', ['rev-parse', 'HEAD']);
+  final status = await command('git', ['status', '--porcelain']);
+  return {
+    'rust_xlsxwriter': version,
+    'rust_version': await command('rustc', ['--version']),
+    'git_revision': revision,
+    'git_dirty': status == null ? null : status.isNotEmpty,
+  };
 }

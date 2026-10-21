@@ -4,13 +4,15 @@ import 'dart:typed_data';
 
 import 'package:fast_xlsx/fast_xlsx.dart';
 
+import '../../common/bytes_benchmark.dart';
 import '../../common/peak_monitor.dart';
 import '../../common/workload.dart';
 
 Future<void> main(List<String> args) async {
-  if (args.length != 6) {
+  if (args.length != 6 && args.length != 7) {
     throw ArgumentError(
-      'Usage: worker.dart MODE ROWS COLUMNS INPUT OUTPUT WARMUP_INPUT',
+      'Usage: worker.dart MODE ROWS COLUMNS INPUT OUTPUT WARMUP_INPUT '
+      '[ITERATIONS]',
     );
   }
   final mode = args[0];
@@ -19,6 +21,23 @@ Future<void> main(List<String> args) async {
   final input = args[3];
   final output = args[4];
   final warmupInput = args[5];
+
+  if (mode == 'write_bytes_disk' || mode == 'write_bytes_memory') {
+    final iterations = args.length == 7 ? int.parse(args[6]) : 1;
+    await _writeBytes(mode, 16, 10);
+    final result = await measureBytesBenchmark(
+      rows: rows,
+      columns: columns,
+      iterations: iterations,
+      output: output,
+      generate: () => _writeBytes(mode, rows, columns),
+    );
+    stdout.writeln(jsonEncode(result));
+    return;
+  }
+  if (args.length == 7) {
+    throw ArgumentError('ITERATIONS is only supported by write_bytes modes');
+  }
 
   if (mode == 'parity') {
     await _parity(16, 10);
@@ -43,6 +62,56 @@ Future<void> main(List<String> args) async {
     () => _run(mode, rows, columns, input, output),
   );
   stdout.writeln(jsonEncode(result));
+}
+
+Future<BytesBenchmarkIteration> _writeBytes(
+  String mode,
+  int rows,
+  int columns,
+) async {
+  final timer = Stopwatch()..start();
+  final writer = mode == 'write_bytes_memory'
+      ? FastXlsxWriter.inMemory(sheetName: 'Sheet1')
+      : FastXlsxWriter(sheetName: 'Sheet1');
+  try {
+    var checksum = 0;
+    for (var row = 0; row < rows; row++) {
+      final cells = <XlsxCell>[];
+      for (var column = 0; column < columns; column++) {
+        final value = benchmarkValue(row, column);
+        checksum = addToChecksum(checksum, row, column, value);
+        cells.add(switch (value) {
+          int value => XlsxCell.integer(value),
+          double value => XlsxCell.doubleValue(value),
+          String value => XlsxCell.text(value),
+          bool value => XlsxCell.boolean(value),
+          _ => throw StateError('Unexpected value'),
+        });
+      }
+      writer.addRow(cells);
+    }
+    final createUs = timer.elapsedMicroseconds;
+    final Uint8List bytes;
+    if (mode == 'write_bytes_memory') {
+      bytes = writer.finishBytes();
+    } else {
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in writer.finish()) {
+        builder.add(chunk);
+      }
+      bytes = builder.takeBytes();
+    }
+    timer.stop();
+    return (
+      bytes: bytes,
+      checksum: checksum,
+      createUs: createUs,
+      outputUs: timer.elapsedMicroseconds - createUs,
+      totalUs: timer.elapsedMicroseconds,
+    );
+  } finally {
+    writer.close();
+  }
 }
 
 Future<Map<String, Object>> _run(

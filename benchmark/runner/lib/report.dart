@@ -12,7 +12,9 @@ String renderReport(Map<String, dynamic> payload) {
     '',
     'Host: ${payload['platform']} (${payload['architecture']}), '
         '${payload['cpu_count']} logical CPUs; Dart: ${payload['dart_version']}',
-    'Packages: fast_xlsx local 0.1.0, excel_plus 2.23.0, excel_community 2.4.1',
+    'Packages: ${_packageVersions(payload)}',
+    if (payload['native_backend'] case final Map backend)
+      'Native backend: ${backend.entries.map((entry) => '${entry.key}=${entry.value}').join(', ')}',
     '',
     'The runner, fixtures, and memory monitor are implemented in Dart. '
         'fast_xlsx uses a local Rust build selected by hooks.user_defines.',
@@ -22,9 +24,10 @@ String renderReport(Map<String, dynamic> payload) {
         'Peak process RSS and dedicated temporary-directory bytes are sampled '
         'every 10 ms by a second Dart isolate. RSS is absolute process memory, '
         'not memory added by the operation.',
-    'Full-import cases traverse every cell and pass row, cell, and checksum '
-        'validation. Each library’s first core export per size is '
-        'independently cross-read.',
+    if (records.isNotEmpty)
+      'Full-import cases traverse every cell and pass row, cell, and checksum '
+          'validation. Each library’s first core export per size is '
+          'independently cross-read.',
     '',
   ];
   for (final item in cases) {
@@ -210,6 +213,7 @@ String renderReport(Map<String, dynamic> payload) {
     }
     lines.add('');
   }
+  _renderMemoryResults(lines, payload);
   final large = cases
       .where(
         (item) => (item['rows'] as int) * (item['columns'] as int) >= 1000000,
@@ -398,6 +402,100 @@ String renderReport(Map<String, dynamic> payload) {
     lines.add('');
   }
   return '${lines.join('\n')}\n';
+}
+
+String _packageVersions(Map<String, dynamic> payload) {
+  final packages = payload['packages'];
+  if (packages is Map && packages.isNotEmpty) {
+    return packages.entries
+        .map((entry) => '${entry.key} ${entry.value}')
+        .join(', ');
+  }
+  return 'fast_xlsx local 0.1.0, excel_plus 2.23.0, excel_community 2.4.1';
+}
+
+void _renderMemoryResults(List<String> lines, Map<String, dynamic> payload) {
+  final records = ((payload['memory_results'] ?? <dynamic>[]) as List)
+      .cast<Map<String, dynamic>>();
+  if (records.isEmpty) return;
+  lines.addAll([
+    '## Disk versus memory: complete XLSX bytes',
+    '',
+    'All modes produce the complete XLSX byte buffer for the same typed cells. '
+        '`write_bytes_disk` uses the disk-backed fast_xlsx writer and collects '
+        'its output stream; `write_bytes_memory` uses its in-memory writer and '
+        '`finishBytes()`; `write_bytes` uses excel_plus encoding to bytes. '
+        'Create measures writer setup and cell construction. Output measures '
+        'encoding and collecting the complete byte buffer. The last workbook '
+        'from every process trial is fully cross-read outside the timed '
+        'phases; read/open work '
+        'is excluded from these timings.',
+    '',
+    'The small template case repeats files in a batch inside each fresh '
+        'process. Phase and total timings are per-file averages within each '
+        'process; table medians and minimum–maximum ranges compare those '
+        'averages across process trials. Batch total is shown separately. '
+        'Peak RSS and sampled temporary bytes cover the whole process/batch '
+        'and are never divided by the iteration count. RSS includes Dart and '
+        'native Rust allocations for fast_xlsx; it is absolute process memory.',
+    '',
+    'RSS and dedicated temporary-directory bytes are sampled every 10 ms. '
+        'Short-lived peaks may be missed, especially for small files. A sampled '
+        'temp value of zero does not prove there was no temporary disk I/O.',
+    '',
+  ]);
+  final caseNames = records.map((record) => record['case'] as String).toSet();
+  final orderedCases = [
+    for (final name in ['template_50', '10k_bytes', '1m_bytes'])
+      if (caseNames.remove(name)) name,
+    ...(caseNames.toList()..sort()),
+  ];
+  const modes = [
+    ('fast_xlsx', 'write_bytes_disk', 'Disk → bytes'),
+    ('fast_xlsx', 'write_bytes_memory', 'Memory → bytes'),
+    ('excel_plus', 'write_bytes', 'Encode → bytes'),
+  ];
+  for (final name in orderedCases) {
+    final caseRecords = records
+        .where((record) => record['case'] == name)
+        .toList();
+    final rows = caseRecords.first['rows'] as int;
+    final cells = caseRecords.first['cells'] as int;
+    final columns = cells ~/ rows;
+    lines.addAll([
+      '### $name ($rows × $columns; $cells cells)',
+      '',
+      '| Library | Mode | Iterations/process | Process trials | Create (ms/file) | Output (ms/file) | Median total (ms/file) | Range (ms/file) | Batch total (ms) | Peak RSS (MiB) | Sampled temp (MiB) | XLSX (bytes) |',
+      '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+    ]);
+    for (final (library, mode, label) in modes) {
+      final group = caseRecords
+          .where(
+            (record) => record['library'] == library && record['mode'] == mode,
+          )
+          .toList();
+      if (group.isEmpty) continue;
+      final times = group.map(
+        (record) => (record['total_us'] as num).toDouble() / 1000,
+      );
+      final iterations = group
+          .map((record) => record['iterations'] as int)
+          .toSet();
+      final iterationLabel = (iterations.toList()..sort()).join('/');
+      lines.add(
+        '| $library | $label (`$mode`) | $iterationLabel | ${group.length} | '
+        '${_fixed(_median(group, 'create_us') / 1000, 3)} | '
+        '${_fixed(_median(group, 'output_us') / 1000, 3)} | '
+        '${_fixed(_median(group, 'total_us') / 1000, 3)} | '
+        '${_fixed(times.reduce(min), 3)}–${_fixed(times.reduce(max), 3)} | '
+        '${_fixed(_median(group, 'batch_total_us') / 1000, 3)} | '
+        '${_fixed(_median(group, 'peak_rss_bytes') / 1048576, 1)} | '
+        '${_fixed(_median(group, 'peak_temp_bytes') / 1048576, 3)} | '
+        '${_median(group, 'file_bytes').round()} |',
+      );
+    }
+    lines.add('');
+  }
 }
 
 double _median(List<Map<String, dynamic>> records, String key) {

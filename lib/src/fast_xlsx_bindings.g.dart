@@ -21,6 +21,27 @@ FxStatus fx_begin_upload(ffi.Pointer<ffi.Pointer<FxUploadHandle>> out_handle) {
 @ffi.Native<ffi.Pointer<ffi.Char> Function(ffi.Pointer<ffi.Void>)>()
 external ffi.Pointer<ffi.Char> fx_error_message(ffi.Pointer<ffi.Void> handle);
 
+@ffi.Native<
+  ffi.UnsignedInt Function(
+    ffi.Pointer<FxOutputHandle>,
+    ffi.Pointer<ffi.Pointer<ffi.Uint8>>,
+    ffi.Pointer<ffi.UintPtr>,
+  )
+>(symbol: 'fx_output_buffer')
+external int _fx_output_buffer(
+  ffi.Pointer<FxOutputHandle> handle,
+  ffi.Pointer<ffi.Pointer<ffi.Uint8>> out_data,
+  ffi.Pointer<ffi.UintPtr> out_len,
+);
+
+FxStatus fx_output_buffer(
+  ffi.Pointer<FxOutputHandle> handle,
+  ffi.Pointer<ffi.Pointer<ffi.Uint8>> out_data,
+  ffi.Pointer<ffi.UintPtr> out_len,
+) {
+  return FxStatus.fromValue(_fx_output_buffer(handle, out_data, out_len));
+}
+
 @ffi.Native<ffi.Void Function(ffi.Pointer<FxOutputHandle>)>()
 external void fx_output_close(ffi.Pointer<FxOutputHandle> handle);
 
@@ -303,6 +324,24 @@ FxStatus fx_writer_open(
   ffi.Pointer<ffi.Pointer<FxWriterHandle>> out_handle,
 ) {
   return FxStatus.fromValue(_fx_writer_open(sheet_name, out_handle));
+}
+
+@ffi.Native<
+  ffi.UnsignedInt Function(
+    ffi.Pointer<ffi.Char>,
+    ffi.Pointer<ffi.Pointer<FxWriterHandle>>,
+  )
+>(symbol: 'fx_writer_open_in_memory')
+external int _fx_writer_open_in_memory(
+  ffi.Pointer<ffi.Char> sheet_name,
+  ffi.Pointer<ffi.Pointer<FxWriterHandle>> out_handle,
+);
+
+FxStatus fx_writer_open_in_memory(
+  ffi.Pointer<ffi.Char> sheet_name,
+  ffi.Pointer<ffi.Pointer<FxWriterHandle>> out_handle,
+) {
+  return FxStatus.fromValue(_fx_writer_open_in_memory(sheet_name, out_handle));
 }
 
 enum FxCellType {

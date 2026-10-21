@@ -1,3 +1,14 @@
+## Unreleased
+
+- Add `FastXlsxWriter.inMemory` and `finishBytes()` for XLSX generation without
+  temporary files. In-memory writers also support chunked output and path saves.
+- Copy completed bytes into an owned Dart `Uint8List` and release the native
+  buffer before returning.
+- Update `rust_xlsxwriter` to 0.100.0, which avoids temporary-file creation for
+  standard worksheets even when the constant-memory feature is enabled.
+- Requires rebuilt native assets containing `fx_writer_open_in_memory` and
+  `fx_output_buffer` before publishing a package release with this API.
+
 ## 0.1.0
 
 - Initial release of the Rust-backed XLSX reader and writer for Dart backends.
