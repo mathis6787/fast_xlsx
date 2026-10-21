@@ -16,7 +16,10 @@ void main() {
 
       final report = renderReport(payload);
 
-      final saved = File('benchmark/results/$run.md').readAsStringSync();
+      // Git may check out the saved report with CRLF on Windows.
+      final saved = File('benchmark/results/$run.md')
+          .readAsStringSync()
+          .replaceAll('\r\n', '\n');
       if (run == '2026-09-26_200119') {
         expect(report, saved);
       } else {
