@@ -16,7 +16,7 @@ on:
       - native_manifest.yaml
   push:
     tags:
-      - 'fast-xlsx-assets*'
+      - "fast-xlsx-assets*"
   workflow_dispatch:
 
 jobs:
@@ -94,7 +94,7 @@ jobs:
           Move-Item $x64.FullName "libs/fast_xlsx_windows_x86_64.dll"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}-host
           path: libs/
@@ -120,5 +120,5 @@ jobs:
         uses: softprops/action-gh-release@6cbd405e2c4e67a21c47fa9e383d020e4e28b836
         if: startsWith(github.ref, 'refs/tags/fast-xlsx-assets')
         with:
-          files: 'libs/**'
+          files: "libs/**"
           fail_on_unmatched_files: true
