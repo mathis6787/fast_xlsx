@@ -3,15 +3,15 @@
 
 const assetHashes = <String, String>{
   'fast_xlsx_windows_arm64.dll':
-      '0dd5142513605ec71a39acbe2e09a084f28e449bb0990f0033403fe3f31f85f6',
+      'd3be9df63dcb2cb1665f348c027453a6697e6076b53462c777ccce52624a7b83',
   'fast_xlsx_windows_x86_64.dll':
-      '8992acdb459444d4a766c617eecadb358d8f724a74ceb5d5952ce384bf9faff6',
+      'bc63ebca9a8036b60bec4418f693f7872754c16ebd7d7d1f16facc29908953c8',
   'libfast_xlsx_linux_aarch64.so':
-      '860153d2550d6d3f8125d8208c407360e5a0b752ebc09ca21dafe9bb6cebd54e',
+      '7706dd36899ea02e02e23e9fa452e6179f10183da747f8c27a0867eb2cbbdf23',
   'libfast_xlsx_linux_x86_64.so':
-      'a071467f2c29269ac34e4c4cd6bcb8ae11e754d3e569274367fb700e0522336c',
+      '77df1efe3de59b099b6e805288c3d1b5bea0076b808609a6d647137e62d4603c',
   'libfast_xlsx_macos_arm64.dylib':
-      '78d555e333954238f249f1f70932091b531ecf82043de2421a2a9246914af029',
+      'f35e8a0a30009ade7bccec80911167349a671aec4b9d35cf9e405adb41dbb40d',
   'libfast_xlsx_macos_x86_64.dylib':
-      'c39757b8c21594635310614a73009c6b677f2e7d7ec101a60cba99c586971190',
+      '0923013a141b5b886f68c8cbfab2889410137d903a7f48a0d797a62cb3dcb6e3',
 };

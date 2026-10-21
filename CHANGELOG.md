@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0
 
 - Add `FastXlsxWriter.inMemory` and `finishBytes()` for XLSX generation without
   temporary files. In-memory writers also support chunked output and path saves.
@@ -6,8 +6,9 @@
   buffer before returning.
 - Update `rust_xlsxwriter` to 0.100.0, which avoids temporary-file creation for
   standard worksheets even when the constant-memory feature is enabled.
-- Requires rebuilt native assets containing `fx_writer_open_in_memory` and
-  `fx_output_buffer` before publishing a package release with this API.
+- Use native assets `fast-xlsx-assets-v1.1.1`, including the in-memory writer
+  symbols, with SHA-256 verification for all six supported targets.
+- Update the FFI binding generator to `ffigen 23.0.0` for fresh CI installs.
 
 ## 0.1.0
 

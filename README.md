@@ -5,7 +5,7 @@ export through Rust FFI. It is designed for large files where the Dart side
 should avoid holding the entire workbook in memory while also supporting
 direct local-file workflows.
 
-Version 0.1.0 targets **desktop and server Dart** on Linux, macOS, and Windows,
+Version 0.2.0 targets **desktop and server Dart** on Linux, macOS, and Windows,
 on arm64 and x64, with Dart 3.13.4 or newer (below 4.0.0). Web, Android, and iOS
 are not supported.
 Builds that fetch the prebuilt native library require network access to GitHub

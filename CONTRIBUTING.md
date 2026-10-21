@@ -117,9 +117,8 @@ and pinned hashes in this checkout, then run verification. Publish to pub.dev
 only after the hash job and all six platform jobs pass. A green asset-build
 workflow alone does not verify runtime compatibility.
 
-The unreleased in-memory writer adds two native symbols:
-`fx_writer_open_in_memory` and `fx_output_buffer`. The existing released
-assets do not contain them. Develop with `local_build: true`; rebuild the
-six native assets and update the release tag and SHA-256 pins before publishing
-the Dart API. The consumer verification automatically runs
-`test/in_memory_writer_test.dart` against those assets.
+Version 0.2.0 uses native assets `fast-xlsx-assets-v1.1.1`, which include
+`fx_writer_open_in_memory` and `fx_output_buffer`. The consumer verification
+automatically runs `test/in_memory_writer_test.dart` against those assets.
+When adding native symbols in the future, publish rebuilt assets and update
+the release tag and SHA-256 pins before publishing the corresponding Dart API.
