@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 - Add a `record_use` link hook that removes unused Rust code from AOT consumers
   and omits the native asset when no native functions are used.
@@ -8,11 +8,10 @@
   reading and writing (0.35% smaller).
 - Generate usage annotations and symbol mappings with ffigen, including
   address-only references used by native finalizers.
-- Build and publish static archives alongside the six dynamic libraries, with
-  complete-matrix hash validation and AOT consumer checks in CI.
+- Ship native assets `fast-xlsx-assets-v1.2.0` with a static archive and a
+  dynamic library for each of the six supported targets.
 - Preserve dynamic-only releases and add a `tree_shake: false` opt-out for
-  consumers without a native C linker. Prebuilt function-level tree shaking
-  requires a new archive-bearing release and updated SHA-256 pins.
+  consumers using the full prebuilt library.
 - Require Dart 3.14.0.
 
 ## 0.2.0

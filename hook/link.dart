@@ -24,7 +24,18 @@ void main(List<String> args) async {
     final libraries = switch (os) {
       OS.macOS => ['iconv'],
       OS.linux => ['gcc_s', 'util', 'rt', 'pthread', 'm', 'dl'],
-      OS.windows => ['kernel32', 'ntdll', 'userenv', 'ws2_32', 'dbghelp'],
+      // The Rust archive alone does not select the MSVC runtime when linking
+      // a DLL. Include its startup code, exception handling and C functions.
+      OS.windows => [
+        'msvcrt',
+        'vcruntime',
+        'ucrt',
+        'kernel32',
+        'ntdll',
+        'userenv',
+        'ws2_32',
+        'dbghelp',
+      ],
       _ => throw UnsupportedError('Unsupported target: $os'),
     };
     await CLinker.library(

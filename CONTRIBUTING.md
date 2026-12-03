@@ -20,9 +20,8 @@ usage data all public FFI symbols are retained; no native usages omits the asset
 Prebuilt archives require a platform C linker at build time (Xcode Command Line
 Tools, GCC/Clang, or Visual Studio C++ Build Tools), but no Rust installation.
 `hooks.user_defines.fast_xlsx.tree_shake: false` uses the full dynamic library
-instead and does not invoke the C linker for prebuilt consumers. The currently
-pinned dynamic-only release automatically follows the compatible full-library
-path until static archives are published and pinned.
+instead. Version 0.3.0 downloads the static archive from
+`fast-xlsx-assets-v1.2.0` when linking is enabled.
 
 ## Local development
 

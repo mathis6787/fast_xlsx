@@ -43,7 +43,7 @@ jobs:
         with:
           sdk: stable
       - run: dart pub get
-      - run: dart tool/verify_asset_hashes.dart
+      - run: dart tool/verify_asset_hashes.dart --require-static
 
   platforms:
     name: ${{ matrix.target }} source and released binary

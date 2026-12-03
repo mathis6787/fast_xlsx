@@ -3,15 +3,27 @@
 
 const assetHashes = <String, String>{
   'fast_xlsx_windows_arm64.dll':
-      'd3be9df63dcb2cb1665f348c027453a6697e6076b53462c777ccce52624a7b83',
+      'bfe143163e8139cf2a228c05c765f04c5562a42aa4ff97f0909dbac8f88f6f6a',
+  'fast_xlsx_windows_arm64.lib':
+      '969fccd2c1a34de0265a1a833007a9a2e16b7052b6190a14d37442c981c6fdde',
   'fast_xlsx_windows_x86_64.dll':
-      'bc63ebca9a8036b60bec4418f693f7872754c16ebd7d7d1f16facc29908953c8',
+      '0fe35d4c40db87fd3df420d39e04ac1eec065dcabbdc5accd516ca7ec052070c',
+  'fast_xlsx_windows_x86_64.lib':
+      '1c07c55a02929b27a77412b704dda6a9d517df1497be46ed1513797b831d3e35',
+  'libfast_xlsx_linux_aarch64.a':
+      'dc047a6c78ec33f7616164f34d8ab72d93bb818889f4c05def0aa207868b59b1',
   'libfast_xlsx_linux_aarch64.so':
-      '7706dd36899ea02e02e23e9fa452e6179f10183da747f8c27a0867eb2cbbdf23',
+      'b1cfa51e249bc2be0d9eb0223122f2825f81d910419077944649822c9e17d73d',
+  'libfast_xlsx_linux_x86_64.a':
+      'f089a109529674b141e7fa2f3ad6b9315f7be34b19b8e5e2f42e1ddc5f9fbde0',
   'libfast_xlsx_linux_x86_64.so':
-      '77df1efe3de59b099b6e805288c3d1b5bea0076b808609a6d647137e62d4603c',
+      '23bee051f86825b48e546e4a2831c82a529f84ffee992a02a5a4400acf00f749',
+  'libfast_xlsx_macos_arm64.a':
+      '97efc08e4c428f77ad6ad61bfb794cbdfb98fd28464cc0af4ae8cb2639b38fd6',
   'libfast_xlsx_macos_arm64.dylib':
-      'f35e8a0a30009ade7bccec80911167349a671aec4b9d35cf9e405adb41dbb40d',
+      '0a7ea4f04dc34279574e1b81230c8380b412e8ba08373ca4584ed517501ea014',
+  'libfast_xlsx_macos_x86_64.a':
+      'fa87a36d64cca1e44a241e4a1d87f6d1fd0e50d4b560c39f4cd75574c8fedc7c',
   'libfast_xlsx_macos_x86_64.dylib':
-      '0923013a141b5b886f68c8cbfab2889410137d903a7f48a0d797a62cb3dcb6e3',
+      'c86411b72ea8af9d257374257cb1b5d1d0e2f9777990ad45877261cf9531569e',
 };
