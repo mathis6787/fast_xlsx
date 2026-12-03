@@ -98,3 +98,6 @@ Only shared import/export features are compared. No styles, formulas, or
 multiple worksheets are included. Timings vary by hardware and system load.
 Run all three libraries on the same machine, back to back, for a fair
 comparison. Rerun locally before using results as performance claims.
+
+The [row-buffer benchmark on macOS ARM64](results/2026-12-03_192705_row_buffer.md)
+compares both readers. The reproducible suite is archived on `experiment/row-buffer`.
