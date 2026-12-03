@@ -1,3 +1,20 @@
+## Unreleased
+
+- Add a `record_use` link hook that removes unused Rust code from AOT consumers
+  and omits the native asset when no native functions are used.
+  In macOS ARM64 AOT builds, the bundled native library shrank from 2.56 MB
+  with tree shaking disabled to 1.03 MB for read-only use (60% smaller),
+  2.03 MB for write-only use (21% smaller), and 2.55 MB when using both
+  reading and writing (0.35% smaller).
+- Generate usage annotations and symbol mappings with ffigen, including
+  address-only references used by native finalizers.
+- Build and publish static archives alongside the six dynamic libraries, with
+  complete-matrix hash validation and AOT consumer checks in CI.
+- Preserve dynamic-only releases and add a `tree_shake: false` opt-out for
+  consumers without a native C linker. Prebuilt function-level tree shaking
+  requires a new archive-bearing release and updated SHA-256 pins.
+- Require Dart 3.14.0.
+
 ## 0.2.0
 
 - Add `FastXlsxWriter.inMemory` and `finishBytes()` for XLSX generation without

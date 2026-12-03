@@ -44,6 +44,33 @@ void main() {
       );
     });
 
+    test('static archives have distinct platform-specific release names', () {
+      expect(
+        createAssetFileName(
+          OS.linux,
+          Architecture.x64,
+          kind: NativeAssetKind.staticLibrary,
+        ),
+        'libfast_xlsx_linux_x86_64.a',
+      );
+      expect(
+        createAssetFileName(
+          OS.macOS,
+          Architecture.arm64,
+          kind: NativeAssetKind.staticLibrary,
+        ),
+        'libfast_xlsx_macos_arm64.a',
+      );
+      expect(
+        createAssetFileName(
+          OS.windows,
+          Architecture.arm64,
+          kind: NativeAssetKind.staticLibrary,
+        ),
+        'fast_xlsx_windows_arm64.lib',
+      );
+    });
+
     test('hashAsset computes SHA-256 deterministically', () async {
       final tempDir = await Directory.systemTemp.createTemp('fast_xlsx_hash_');
       addTearDown(() => tempDir.delete(recursive: true));

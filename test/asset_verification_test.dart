@@ -67,4 +67,42 @@ void main() {
     hashes['unexpected.dll'] = 'unused';
     expect(() => validatePinnedTargets(hashes), throwsStateError);
   });
+
+  test(
+    'accepts complete static archive pins alongside legacy dynamic pins',
+    () {
+      for (final target in supportedTargets) {
+        hashes[createAssetFileName(
+              target.os,
+              target.architecture,
+              kind: NativeAssetKind.staticLibrary,
+            )] =
+            'unused';
+      }
+      expect(
+        () => validatePinnedTargets(hashes, requireStatic: true),
+        returnsNormally,
+      );
+    },
+  );
+
+  test('rejects partial static archive coverage', () {
+    hashes[createAssetFileName(
+          supportedTargets.first.os,
+          supportedTargets.first.architecture,
+          kind: NativeAssetKind.staticLibrary,
+        )] =
+        'unused';
+    expect(() => validatePinnedTargets(hashes), throwsStateError);
+  });
+
+  test(
+    'release preparation requires archives even for a dynamic-only release',
+    () {
+      expect(
+        () => validatePinnedTargets(hashes, requireStatic: true),
+        throwsStateError,
+      );
+    },
+  );
 }

@@ -12,14 +12,14 @@ permissions:
 
 jobs:
   minimum_sdk:
-    name: Dart 3.13.4 minimum SDK
+    name: Dart 3.14.0 minimum SDK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
       - uses: dart-lang/setup-dart@e51d8e571e22473a2ddebf0ef8a2123f0ab2c02c
         with:
-          sdk: '3.13.4'
+          sdk: '3.14.0'
           architecture: x64
       - run: dart pub get
       - name: Check formatting on the minimum SDK
@@ -30,9 +30,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test locally compiled native library on the minimum SDK
         run: dart test --reporter=expanded
+      - name: Verify AOT tree shaking on the minimum SDK
+        run: dart tool/verify_tree_shaking.dart
 
   hashes:
-    name: Verify all six released asset hashes
+    name: Verify all pinned released asset hashes
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -87,6 +89,8 @@ jobs:
       - run: dart analyze
       - name: Test locally compiled native library
         run: dart test --reporter=expanded
+      - name: Verify AOT tree shaking and finalizer addresses
+        run: dart tool/verify_tree_shaking.dart
       - name: Test Rust backend
         working-directory: rust
         run: cargo test --locked

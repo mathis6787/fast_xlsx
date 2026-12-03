@@ -7,6 +7,9 @@ Future<void> main() async {
   await FfiGenerator(
     input: Input(entryPoints: [packageRoot.resolve('src/fast_xlsx.h')]),
     output: Output(
+      recordUseMapping: packageRoot.resolve(
+        'lib/src/hook/record_use_mapping.g.dart',
+      ),
       dart: DartOutput(
         path: packageRoot.resolve('lib/src/fast_xlsx_bindings.g.dart'),
       ),
@@ -19,6 +22,7 @@ Future<void> main() async {
       Visitor(
         func: (node) {
           node.isIncluded = node.originalName.startsWith('fx_');
+          node.recordUse = node.isIncluded;
         },
         struct: (node) {
           node.isIncluded = node.originalName.startsWith('Fx');

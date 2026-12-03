@@ -6,7 +6,7 @@ import 'package:fast_xlsx/src/hook/local_build.dart';
 import 'package:fast_xlsx/src/hook/targets.dart';
 import 'package:hooks/hooks.dart';
 
-const _macOSTargetVersion = 13;
+final _macOSTargetVersion = AppleVersion(13);
 
 void main(List<String> args) async {
   final (os: os, architecture: architecture) = parseArguments(args);
@@ -70,7 +70,7 @@ BuildInput createBuildInput(String osString, String architectureString) {
         targetOS: os,
         linkModePreference: LinkModePreference.dynamic,
         macOS: os == OS.macOS
-            ? MacOSCodeConfig(targetVersion: _macOSTargetVersion)
+            ? MacOSCodeConfig(deploymentVersion: _macOSTargetVersion)
             : null,
       ),
     );

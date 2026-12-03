@@ -71,6 +71,8 @@ jobs:
 
           mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/aarch64-unknown-linux-gnu/release/libfast_xlsx_native.so' -print -quit)" libs/libfast_xlsx_linux_aarch64.so
           mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/x86_64-unknown-linux-gnu/release/libfast_xlsx_native.so' -print -quit)" libs/libfast_xlsx_linux_x86_64.so
+          mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/aarch64-unknown-linux-gnu/release/libfast_xlsx_native.a' -print -quit)" libs/libfast_xlsx_linux_aarch64.a
+          mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/x86_64-unknown-linux-gnu/release/libfast_xlsx_native.a' -print -quit)" libs/libfast_xlsx_linux_x86_64.a
 
       - name: Build macOS host
         if: matrix.os == 'macos'
@@ -80,6 +82,8 @@ jobs:
 
           mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/aarch64-apple-darwin/release/libfast_xlsx_native.dylib' -print -quit)" libs/libfast_xlsx_macos_arm64.dylib
           mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/x86_64-apple-darwin/release/libfast_xlsx_native.dylib' -print -quit)" libs/libfast_xlsx_macos_x86_64.dylib
+          mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/aarch64-apple-darwin/release/libfast_xlsx_native.a' -print -quit)" libs/libfast_xlsx_macos_arm64.a
+          mv "$(find .dart_tool/fast_xlsx/shared -path '*/target/x86_64-apple-darwin/release/libfast_xlsx_native.a' -print -quit)" libs/libfast_xlsx_macos_x86_64.a
 
       - name: Build Windows host
         if: matrix.os == 'windows'
@@ -92,6 +96,10 @@ jobs:
           $x64 = Get-ChildItem ".dart_tool/fast_xlsx/shared" -Recurse -Filter "fast_xlsx_native.dll" | Where-Object { $_.FullName -match "x86_64-pc-windows-msvc[\\\\/]release" } | Select-Object -First 1
           Move-Item $arm64.FullName "libs/fast_xlsx_windows_arm64.dll"
           Move-Item $x64.FullName "libs/fast_xlsx_windows_x86_64.dll"
+          $arm64Static = Get-ChildItem ".dart_tool/fast_xlsx/shared" -Recurse -Filter "fast_xlsx_native.lib" | Where-Object { $_.FullName -match "aarch64-pc-windows-msvc[\\\\/]release" } | Select-Object -First 1
+          $x64Static = Get-ChildItem ".dart_tool/fast_xlsx/shared" -Recurse -Filter "fast_xlsx_native.lib" | Where-Object { $_.FullName -match "x86_64-pc-windows-msvc[\\\\/]release" } | Select-Object -First 1
+          Move-Item $arm64Static.FullName "libs/fast_xlsx_windows_arm64.lib"
+          Move-Item $x64Static.FullName "libs/fast_xlsx_windows_x86_64.lib"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

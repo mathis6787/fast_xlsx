@@ -23,7 +23,7 @@ Future<void> main(List<String> args) async {
 name: fast_xlsx_release_consumer
 publish_to: none
 environment:
-  sdk: '>=3.13.4 <4.0.0'
+  sdk: '>=3.14.0 <4.0.0'
 dependencies:
   fast_xlsx:
     path: ${jsonEncode(repository.path)}
@@ -69,6 +69,25 @@ hooks:
     stdout.writeln(
       'Released native asset consumer tests passed on $actualTarget.',
     );
+    if (assetHashes.keys.any(
+      (name) => name.endsWith('.a') || name.endsWith('.lib'),
+    )) {
+      // Once archives are pinned, exercise the actual downloaded AOT path as
+      // well as the dynamic library used by development-mode tests above.
+      final process = await Process.start(
+        Platform.resolvedExecutable,
+        [
+          repository.uri.resolve('tool/verify_tree_shaking.dart').toFilePath(),
+          '--downloaded',
+        ],
+        workingDirectory: repository.path,
+        environment: environment,
+        includeParentEnvironment: false,
+        mode: ProcessStartMode.inheritStdio,
+      );
+      final result = await process.exitCode;
+      if (result != 0) exitCode = result;
+    }
   } finally {
     await consumer.delete(recursive: true);
   }

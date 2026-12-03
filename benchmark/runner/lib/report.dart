@@ -383,25 +383,8 @@ String renderReport(Map<String, dynamic> payload) {
       );
       lines.add('');
     }
-    if ([...writeGains, ...readGains].every((gain) => gain > 1) &&
-        memoryRatios.every((ratio) => ratio > 1) &&
-        representativeGains.every((gain) => gain > 1)) {
-      lines.add(
-        'Recommendation: continue developing fast_xlsx for backend, '
-        'single-sheet, large-file workflows. Complete-file measurements show '
-        'a consistent speed and memory advantage. Validate against user '
-        'files and deployment environments before making broader claims.',
-      );
-    } else {
-      lines.add(
-        'Recommendation: review the per-operation tradeoffs before '
-        'investing further. These measurements do not show a consistent '
-        'speed and memory advantage across the large-file cases.',
-      );
-    }
-    lines.add('');
   }
-  return '${lines.join('\n')}\n';
+  return '${lines.join('\n').trimRight()}\n';
 }
 
 String _packageVersions(Map<String, dynamic> payload) {

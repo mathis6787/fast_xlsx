@@ -2,6 +2,8 @@ import 'package:code_assets/code_assets.dart';
 
 typedef SupportedTarget = ({OS os, Architecture architecture});
 
+enum NativeAssetKind { dynamicLibrary, staticLibrary }
+
 const supportedTargets = <SupportedTarget>[
   (os: OS.linux, architecture: Architecture.arm64),
   (os: OS.linux, architecture: Architecture.x64),
@@ -36,5 +38,13 @@ String getNameForTarget(OS os, Architecture architecture) {
 String createTargetName(OS os, Architecture architecture) =>
     'fast_xlsx_${getNameForTarget(os, architecture)}';
 
-String createAssetFileName(OS os, Architecture architecture) =>
-    os.dylibFileName(createTargetName(os, architecture));
+String createAssetFileName(
+  OS os,
+  Architecture architecture, {
+  NativeAssetKind kind = NativeAssetKind.dynamicLibrary,
+}) => os.libraryFileName(
+  createTargetName(os, architecture),
+  kind == NativeAssetKind.staticLibrary
+      ? StaticLinking()
+      : DynamicLoadingBundled(),
+);

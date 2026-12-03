@@ -7,6 +7,9 @@ library;
 
 import 'dart:ffi' as ffi;
 
+import 'package:meta/meta.dart' as meta;
+
+@meta.RecordUse()
 @ffi.Native<ffi.UnsignedInt Function(ffi.Pointer<ffi.Pointer<FxUploadHandle>>)>(
   symbol: 'fx_begin_upload',
 )
@@ -18,9 +21,11 @@ FxStatus fx_begin_upload(ffi.Pointer<ffi.Pointer<FxUploadHandle>> out_handle) {
   return FxStatus.fromValue(_fx_begin_upload(out_handle));
 }
 
+@meta.RecordUse()
 @ffi.Native<ffi.Pointer<ffi.Char> Function(ffi.Pointer<ffi.Void>)>()
 external ffi.Pointer<ffi.Char> fx_error_message(ffi.Pointer<ffi.Void> handle);
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxOutputHandle>,
@@ -42,9 +47,11 @@ FxStatus fx_output_buffer(
   return FxStatus.fromValue(_fx_output_buffer(handle, out_data, out_len));
 }
 
+@meta.RecordUse()
 @ffi.Native<ffi.Void Function(ffi.Pointer<FxOutputHandle>)>()
 external void fx_output_close(ffi.Pointer<FxOutputHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxOutputHandle>,
@@ -71,9 +78,11 @@ FxStatus fx_output_read_chunk(
   );
 }
 
+@meta.RecordUse()
 @ffi.Native<ffi.Void Function(ffi.Pointer<FxReaderHandle>)>()
 external void fx_reader_close(ffi.Pointer<FxReaderHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxReaderHandle>,
@@ -92,6 +101,7 @@ FxStatus fx_reader_next_row(
   return FxStatus.fromValue(_fx_reader_next_row(handle, out_row));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<ffi.Char>,
@@ -110,6 +120,7 @@ FxStatus fx_reader_open_path(
   return FxStatus.fromValue(_fx_reader_open_path(path, out_reader));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<ffi.Char>,
@@ -133,6 +144,7 @@ FxStatus fx_reader_open_path_with_mode(
   );
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxReaderHandle>,
@@ -151,15 +163,19 @@ FxStatus fx_reader_sheet_name(
   return FxStatus.fromValue(_fx_reader_sheet_name(handle, out_name));
 }
 
+@meta.RecordUse()
 @ffi.Native<ffi.Bool Function(ffi.Pointer<FxRowHandle>, ffi.UintPtr)>()
 external bool fx_row_cell_bool(ffi.Pointer<FxRowHandle> handle, int index);
 
+@meta.RecordUse()
 @ffi.Native<ffi.Double Function(ffi.Pointer<FxRowHandle>, ffi.UintPtr)>()
 external double fx_row_cell_double(ffi.Pointer<FxRowHandle> handle, int index);
 
+@meta.RecordUse()
 @ffi.Native<ffi.Int64 Function(ffi.Pointer<FxRowHandle>, ffi.UintPtr)>()
 external int fx_row_cell_int(ffi.Pointer<FxRowHandle> handle, int index);
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.Pointer<ffi.Char> Function(ffi.Pointer<FxRowHandle>, ffi.UintPtr)
 >()
@@ -168,6 +184,7 @@ external ffi.Pointer<ffi.Char> fx_row_cell_string(
   int index,
 );
 
+@meta.RecordUse()
 @ffi.Native<ffi.UnsignedInt Function(ffi.Pointer<FxRowHandle>, ffi.UintPtr)>(
   symbol: 'fx_row_cell_type',
 )
@@ -177,18 +194,23 @@ FxCellType fx_row_cell_type(ffi.Pointer<FxRowHandle> handle, int index) {
   return FxCellType.fromValue(_fx_row_cell_type(handle, index));
 }
 
+@meta.RecordUse()
 @ffi.Native<ffi.Uint64 Function(ffi.Pointer<FxRowHandle>)>()
 external int fx_row_index(ffi.Pointer<FxRowHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<ffi.UintPtr Function(ffi.Pointer<FxRowHandle>)>()
 external int fx_row_len(ffi.Pointer<FxRowHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<ffi.Void Function(ffi.Pointer<FxRowHandle>)>()
 external void fx_row_release(ffi.Pointer<FxRowHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<ffi.Void Function(ffi.Pointer<FxUploadHandle>)>()
 external void fx_upload_close(ffi.Pointer<FxUploadHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxUploadHandle>,
@@ -207,6 +229,7 @@ FxStatus fx_upload_finish_open_reader(
   return FxStatus.fromValue(_fx_upload_finish_open_reader(handle, out_reader));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxUploadHandle>,
@@ -230,6 +253,7 @@ FxStatus fx_upload_finish_open_reader_with_mode(
   );
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxUploadHandle>,
@@ -251,6 +275,7 @@ FxStatus fx_upload_write_chunk(
   return FxStatus.fromValue(_fx_upload_write_chunk(handle, data, len));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxWriterHandle>,
@@ -272,9 +297,11 @@ FxStatus fx_writer_add_row(
   return FxStatus.fromValue(_fx_writer_add_row(handle, cells, len));
 }
 
+@meta.RecordUse()
 @ffi.Native<ffi.Void Function(ffi.Pointer<FxWriterHandle>)>()
 external void fx_writer_close(ffi.Pointer<FxWriterHandle> handle);
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<FxWriterHandle>,
@@ -293,6 +320,7 @@ FxStatus fx_writer_finish_open_output(
   return FxStatus.fromValue(_fx_writer_finish_open_output(handle, out_output));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(ffi.Pointer<FxWriterHandle>, ffi.Pointer<ffi.Char>)
 >(symbol: 'fx_writer_finish_to_path')
@@ -308,6 +336,7 @@ FxStatus fx_writer_finish_to_path(
   return FxStatus.fromValue(_fx_writer_finish_to_path(handle, path));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<ffi.Char>,
@@ -326,6 +355,7 @@ FxStatus fx_writer_open(
   return FxStatus.fromValue(_fx_writer_open(sheet_name, out_handle));
 }
 
+@meta.RecordUse()
 @ffi.Native<
   ffi.UnsignedInt Function(
     ffi.Pointer<ffi.Char>,

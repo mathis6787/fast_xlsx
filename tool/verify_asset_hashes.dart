@@ -7,26 +7,43 @@ import 'package:fast_xlsx/src/hook/targets.dart';
 import 'package:fast_xlsx/src/hook/version.dart';
 
 Future<void> main(List<String> args) async {
-  final options = (ArgParser()..addOption('assets-dir')).parse(args);
+  final options =
+      (ArgParser()
+            ..addOption('assets-dir')
+            ..addFlag(
+              'require-static',
+              negatable: false,
+              help: 'Require all six static archives in addition to dynamic libraries.',
+            ))
+          .parse(args);
   final assetsPath = options.option('assets-dir');
   final directory = assetsPath == null
       ? await Directory.systemTemp.createTemp('fast_xlsx_assets_')
       : Directory(assetsPath);
   try {
-    validatePinnedTargets(assetHashes);
+    validatePinnedTargets(
+      assetHashes,
+      requireStatic: options.flag('require-static'),
+    );
     if (assetsPath == null) {
       for (final target in supportedTargets) {
-        await downloadAsset(
-          targetOS: target.os,
-          targetArchitecture: target.architecture,
-          outputDirectory: directory,
-        ).timeout(const Duration(minutes: 2));
+        for (final kind in NativeAssetKind.values) {
+          if (!assetHashes.containsKey(
+            createAssetFileName(target.os, target.architecture, kind: kind),
+          )) {
+            continue;
+          }
+          await downloadAsset(
+            targetOS: target.os,
+            targetArchitecture: target.architecture,
+            outputDirectory: directory,
+            kind: kind,
+          ).timeout(const Duration(minutes: 2));
+        }
       }
     }
     await verifyAssetsDirectory(directory);
-    stdout.writeln(
-      'Verified all ${supportedTargets.length} assets for $version.',
-    );
+    stdout.writeln('Verified all ${assetHashes.length} assets for $version.');
   } finally {
     if (assetsPath == null) {
       await directory.delete(recursive: true);
@@ -34,10 +51,23 @@ Future<void> main(List<String> args) async {
   }
 }
 
-void validatePinnedTargets(Map<String, String> hashes) {
+void validatePinnedTargets(
+  Map<String, String> hashes, {
+  bool requireStatic = false,
+}) {
+  final archives = {
+    for (final target in supportedTargets)
+      createAssetFileName(
+        target.os,
+        target.architecture,
+        kind: NativeAssetKind.staticLibrary,
+      ),
+  };
+  final hasArchives = hashes.keys.any(archives.contains);
   final names = {
     for (final target in supportedTargets)
       createAssetFileName(target.os, target.architecture),
+    if (requireStatic || hasArchives) ...archives,
   };
   final missing = names.difference(hashes.keys.toSet());
   final unexpected = hashes.keys.toSet().difference(names);

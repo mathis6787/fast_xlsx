@@ -4,6 +4,8 @@ import 'package:args/args.dart';
 import 'package:fast_xlsx/src/hook/download_asset.dart';
 import 'package:fast_xlsx/src/hook/targets.dart';
 
+import 'verify_asset_hashes.dart' show validatePinnedTargets;
+
 Future<void> main(List<String> args) async {
   final parser = ArgParser()
     ..addOption(
@@ -35,6 +37,9 @@ Future<void> main(List<String> args) async {
     assetHashes[fileName] = fileHash;
   }
 
+  // A new native release must include complete archive and dynamic matrices.
+  // Do not replace trusted pins with a partial directory or unrelated files.
+  validatePinnedTargets(assetHashes, requireStatic: true);
   await writeHashesFile(assetHashes);
 }
 
@@ -49,11 +54,13 @@ Future<Directory> _downloadAssets() async {
 
   await Future.wait([
     for (final target in supportedTargets)
-      downloadAsset(
-        targetOS: target.os,
-        targetArchitecture: target.architecture,
-        outputDirectory: assetsDir,
-      ),
+      for (final kind in NativeAssetKind.values)
+        downloadAsset(
+          targetOS: target.os,
+          targetArchitecture: target.architecture,
+          outputDirectory: assetsDir,
+          kind: kind,
+        ),
   ]);
 
   return assetsDir;

@@ -15,23 +15,35 @@ Future<File> downloadAsset({
   required OS targetOS,
   required Architecture targetArchitecture,
   required Directory outputDirectory,
+  NativeAssetKind kind = NativeAssetKind.dynamicLibrary,
 }) async {
-  final assetFileName = createAssetFileName(targetOS, targetArchitecture);
+  final assetFileName = createAssetFileName(
+    targetOS,
+    targetArchitecture,
+    kind: kind,
+  );
   final uri = downloadUri(assetFileName);
-  final request = await HttpClient().getUrl(uri);
-  final response = await request.close();
+  final client = HttpClient();
+  try {
+    final request = await client.getUrl(uri);
+    final response = await request.close();
 
-  if (response.statusCode != HttpStatus.ok) {
-    throw StateError(
-      'Failed to download $assetFileName from $uri '
-      '(HTTP ${response.statusCode}).',
+    if (response.statusCode != HttpStatus.ok) {
+      throw StateError(
+        'Failed to download $assetFileName from $uri '
+        '(HTTP ${response.statusCode}).',
+      );
+    }
+
+    final libraryFile = File.fromUri(
+      outputDirectory.uri.resolve(assetFileName),
     );
+    await libraryFile.create(recursive: true);
+    await response.pipe(libraryFile.openWrite());
+    return libraryFile;
+  } finally {
+    client.close(force: true);
   }
-
-  final libraryFile = File.fromUri(outputDirectory.uri.resolve(assetFileName));
-  await libraryFile.create(recursive: true);
-  await response.pipe(libraryFile.openWrite());
-  return libraryFile;
 }
 
 Future<String> hashAsset(File assetFile) async {

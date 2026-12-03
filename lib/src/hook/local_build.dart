@@ -1,10 +1,15 @@
 import 'dart:io';
 
+import 'package:code_assets/code_assets.dart';
 import 'package:hooks/hooks.dart';
 import 'package:logging/logging.dart';
 import 'package:native_toolchain_rust/native_toolchain_rust.dart';
 
-Future<void> runLocalBuild(BuildInput input, BuildOutputBuilder output) async {
+Future<void> runLocalBuild(
+  BuildInput input,
+  BuildOutputBuilder output, {
+  bool treeShake = true,
+}) async {
   final rustBuilder = RustBuilder(
     assetName: 'src/fast_xlsx_bindings.g.dart',
     cratePath: 'rust',
@@ -26,5 +31,38 @@ Future<void> runLocalBuild(BuildInput input, BuildOutputBuilder output) async {
       }
     });
 
-  await rustBuilder.run(input: input, output: output, logger: logger);
+  if (!treeShake || !input.config.linkingEnabled) {
+    await rustBuilder.run(input: input, output: output, logger: logger);
+    return;
+  }
+
+  // Cargo produces both crate types in one build. The SDK requests a dynamic
+  // asset, but the link hook needs the static archive to remove unused code.
+  final rustOutput = BuildOutputBuilder();
+  await rustBuilder.run(input: input, output: rustOutput, logger: logger);
+  final built = rustOutput.build();
+  output.dependencies.addAll(built.dependencies);
+  final library = built.assets.code.single;
+  final archive = File.fromUri(
+    library.file!.resolve(
+      input.config.code.targetOS.libraryFileName(
+        'fast_xlsx_native',
+        StaticLinking(),
+      ),
+    ),
+  );
+  if (!await archive.exists()) {
+    throw StateError(
+      'Cargo did not produce the static archive: ${archive.path}',
+    );
+  }
+  output.assets.code.add(
+    CodeAsset(
+      package: input.packageName,
+      name: 'src/fast_xlsx_bindings.g.dart',
+      linkMode: StaticLinking(),
+      file: archive.uri,
+    ),
+    routing: ToLinkHook(input.packageName),
+  );
 }

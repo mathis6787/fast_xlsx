@@ -16,6 +16,7 @@ void main(List<String> args) async {
     final localBuild =
         (input.userDefines['local_build'] as bool? ?? false) ||
         _environmentFlagEnabled('FAST_XLSX_LOCAL_BUILD');
+    final treeShake = input.userDefines['tree_shake'] as bool? ?? true;
     final CodeConfig codeConfig;
 
     try {
@@ -26,7 +27,7 @@ void main(List<String> args) async {
 
     if (localBuild) {
       try {
-        await runLocalBuild(input, output);
+        await runLocalBuild(input, output, treeShake: treeShake);
       } on ProcessException catch (error) {
         stderr.writeln(error.message);
         rethrow;
@@ -36,7 +37,7 @@ void main(List<String> args) async {
 
     if (assetHashes.isEmpty) {
       try {
-        await runLocalBuild(input, output);
+        await runLocalBuild(input, output, treeShake: treeShake);
       } on ProcessException catch (error) {
         stderr.writeln(error.message);
         rethrow;
@@ -46,26 +47,46 @@ void main(List<String> args) async {
 
     final targetOS = codeConfig.targetOS;
     final targetArchitecture = codeConfig.targetArchitecture;
+    // Keep older, dynamic-only releases usable until static archives have been
+    // published and pinned for all six targets. Never require Rust implicitly.
+    final archiveName = createAssetFileName(
+      targetOS,
+      targetArchitecture,
+      kind: NativeAssetKind.staticLibrary,
+    );
+    final kind =
+        treeShake &&
+            input.config.linkingEnabled &&
+            assetHashes.containsKey(archiveName)
+        ? NativeAssetKind.staticLibrary
+        : NativeAssetKind.dynamicLibrary;
     final outputDirectory = Directory.fromUri(input.outputDirectory);
     final file = await downloadAsset(
       targetOS: targetOS,
       targetArchitecture: targetArchitecture,
       outputDirectory: outputDirectory,
+      kind: kind,
     );
 
     await verifyAssetHash(
       file,
       targetOS: targetOS,
       targetArchitecture: targetArchitecture,
+      kind: kind,
     );
 
     output.assets.code.add(
       CodeAsset(
         package: input.packageName,
         name: 'src/fast_xlsx_bindings.g.dart',
-        linkMode: DynamicLoadingBundled(),
+        linkMode: kind == NativeAssetKind.staticLibrary
+            ? StaticLinking()
+            : DynamicLoadingBundled(),
         file: file.uri,
       ),
+      routing: treeShake && input.config.linkingEnabled
+          ? ToLinkHook(input.packageName)
+          : const ToAppBundle(),
     );
   });
 }
@@ -79,8 +100,13 @@ Future<void> verifyAssetHash(
   File asset, {
   required OS targetOS,
   required Architecture targetArchitecture,
+  NativeAssetKind kind = NativeAssetKind.dynamicLibrary,
 }) async {
-  final assetFileName = createAssetFileName(targetOS, targetArchitecture);
+  final assetFileName = createAssetFileName(
+    targetOS,
+    targetArchitecture,
+    kind: kind,
+  );
   final expectedHash = assetHashes[assetFileName];
   if (expectedHash == null) {
     throw StateError(

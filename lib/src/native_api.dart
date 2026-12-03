@@ -7,19 +7,7 @@ import 'package:ffi/ffi.dart';
 
 import 'fast_xlsx_bindings.g.dart' as native;
 import 'fast_xlsx_models.dart';
-
-typedef _UploadCloseNative = ffi.Void Function(
-  ffi.Pointer<native.FxUploadHandle>,
-);
-typedef _ReaderCloseNative = ffi.Void Function(
-  ffi.Pointer<native.FxReaderHandle>,
-);
-typedef _WriterCloseNative = ffi.Void Function(
-  ffi.Pointer<native.FxWriterHandle>,
-);
-typedef _OutputCloseNative = ffi.Void Function(
-  ffi.Pointer<native.FxOutputHandle>,
-);
+import 'native_finalizers.dart';
 
 final class NativeFastXlsx {
   NativeFastXlsx._();
@@ -28,24 +16,16 @@ final class NativeFastXlsx {
   // Resolve through the declared code asset. Bundled libraries are not
   // necessarily visible in the process-wide symbol table (notably on Linux).
   static final ffi.NativeFinalizer _uploadFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<ffi.NativeFunction<_UploadCloseNative>>(
-      native.fx_upload_close,
-    ).cast(),
+    uploadCloseAddress().cast(),
   );
   static final ffi.NativeFinalizer _readerFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<ffi.NativeFunction<_ReaderCloseNative>>(
-      native.fx_reader_close,
-    ).cast(),
+    readerCloseAddress().cast(),
   );
   static final ffi.NativeFinalizer _writerFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<ffi.NativeFunction<_WriterCloseNative>>(
-      native.fx_writer_close,
-    ).cast(),
+    writerCloseAddress().cast(),
   );
   static final ffi.NativeFinalizer _outputFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<ffi.NativeFunction<_OutputCloseNative>>(
-      native.fx_output_close,
-    ).cast(),
+    outputCloseAddress().cast(),
   );
 
   UploadHandle beginUpload() {
